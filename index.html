@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>OSManager — управление операционными системами</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Экран авторизации -->
+  <section id="authScreen" class="screen auth-screen">
+    <div class="auth-card">
+      <div class="brand">
+        <img src="icon.svg" alt="OSManager" class="brand-logo" />
+        <h1>OSManager</h1>
+        <p class="brand-sub">Управление операционными системами</p>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-auth-tab="login">Вход</button>
+        <button class="tab-btn" data-auth-tab="register">Регистрация</button>
+      </div>
+      <form id="authForm" autocomplete="off">
+        <label>
+          Имя пользователя
+          <input type="text" id="authUser" required minlength="2" placeholder="admin" />
+        </label>
+        <label>
+          Пароль
+          <input type="password" id="authPass" required minlength="4" placeholder="не менее 4 символов" />
+        </label>
+        <p id="authMessage" class="auth-message" role="alert"></p>
+        <button type="submit" id="authSubmit" class="primary-btn">Войти</button>
+      </form>
+      <p class="hint">Демонстрационный пользователь: <b>admin / 1234</b></p>
+    </div>
+  </section>
+
+  <!-- Основной интерфейс -->
+  <section id="appScreen" class="screen app-screen hidden">
+    <header class="app-header">
+      <div class="app-title">
+        <img src="icon.svg" alt="" class="brand-logo small" />
+        <div>
+          <h2>OSManager</h2>
+          <small id="hostInfo">локальный узел</small>
+        </div>
+      </div>
+      <div class="app-user">
+        <span id="userBadge">пользователь</span>
+        <button id="logoutBtn" class="ghost-btn">Выйти</button>
+      </div>
+    </header>
+
+    <nav class="tabbar">
+      <button class="nav-btn active" data-tab="dashboard">Система</button>
+      <button class="nav-btn" data-tab="processes">Процессы</button>
+      <button class="nav-btn" data-tab="services">Службы</button>
+      <button class="nav-btn" data-tab="users">Пользователи</button>
+      <button class="nav-btn" data-tab="tasks">Задачи</button>
+      <button class="nav-btn" data-tab="logs">Журнал</button>
+      <button class="nav-btn" data-tab="notes">Заметки</button>
+    </nav>
+
+    <!-- Дашборд -->
+    <div class="tab-content active" data-tab-content="dashboard">
+      <div class="cards">
+        <div class="card">
+          <h3>Операционная система</h3>
+          <p id="osName">—</p>
+          <small id="osPlatform"></small>
+        </div>
+        <div class="card">
+          <h3>Процессор</h3>
+          <p><span id="cpuCores">—</span> логических ядер</p>
+          <small id="cpuLoadInfo">Нагрузка: <b id="cpuLoad">0</b>%</small>
+          <div class="bar"><div class="bar-fill" id="cpuBar"></div></div>
+        </div>
+        <div class="card">
+          <h3>Память</h3>
+          <p><span id="ramUsed">0</span> / <span id="ramTotal">0</span> МБ</p>
+          <div class="bar"><div class="bar-fill" id="ramBar"></div></div>
+        </div>
+        <div class="card">
+          <h3>Сеть</h3>
+          <p id="netType">—</p>
+          <small id="netStatus">Состояние: —</small>
+        </div>
+        <div class="card">
+          <h3>Аккумулятор</h3>
+          <p><span id="batteryLevel">—</span>%</p>
+          <small id="batteryState">—</small>
+        </div>
+        <div class="card">
+          <h3>Время работы</h3>
+          <p id="uptime">0 c</p>
+          <small>Сессия пользователя</small>
+        </div>
+      </div>
+      <button id="refreshDashboard" class="primary-btn">Обновить</button>
+    </div>
+
+    <!-- Процессы -->
+    <div class="tab-content" data-tab-content="processes">
+      <div class="toolbar">
+        <input type="text" id="procSearch" placeholder="Поиск процесса..." />
+        <button id="addProcessBtn" class="primary-btn">+ Запустить</button>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr><th>PID</th><th>Имя</th><th>CPU%</th><th>RAM, МБ</th><th>Действия</th></tr>
+        </thead>
+        <tbody id="processList"></tbody>
+      </table>
+    </div>
+
+    <!-- Службы -->
+    <div class="tab-content" data-tab-content="services">
+      <div class="toolbar">
+        <input type="text" id="srvName" placeholder="Имя новой службы" />
+        <button id="addServiceBtn" class="primary-btn">Добавить</button>
+      </div>
+      <ul id="serviceList" class="list"></ul>
+    </div>
+
+    <!-- Пользователи -->
+    <div class="tab-content" data-tab-content="users">
+      <div class="toolbar">
+        <input type="text" id="newUserName" placeholder="Логин нового пользователя" />
+        <select id="newUserRole">
+          <option value="user">Пользователь</option>
+          <option value="admin">Администратор</option>
+        </select>
+        <button id="addUserBtn" class="primary-btn">Создать</button>
+      </div>
+      <ul id="usersList" class="list"></ul>
+    </div>
+
+    <!-- Задачи (cron) -->
+    <div class="tab-content" data-tab-content="tasks">
+      <div class="toolbar">
+        <input type="text" id="taskName" placeholder="Название задачи" />
+        <input type="text" id="taskCron" placeholder="Расписание (напр. ежедневно 12:00)" />
+        <button id="addTaskBtn" class="primary-btn">Запланировать</button>
+      </div>
+      <ul id="tasksList" class="list"></ul>
+    </div>
+
+    <!-- Журнал событий -->
+    <div class="tab-content" data-tab-content="logs">
+      <div class="toolbar">
+        <button id="clearLogsBtn" class="ghost-btn">Очистить</button>
+        <button id="exportLogsBtn" class="ghost-btn">Экспорт JSON</button>
+      </div>
+      <ul id="logsList" class="list logs"></ul>
+    </div>
+
+    <!-- Заметки -->
+    <div class="tab-content" data-tab-content="notes">
+      <div class="toolbar vertical">
+        <textarea id="noteText" rows="3" maxlength="500" placeholder="Комментарий администратора..."></textarea>
+        <button id="addNoteBtn" class="primary-btn">Сохранить заметку</button>
+      </div>
+      <ul id="notesList" class="list"></ul>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
